@@ -1359,3 +1359,8 @@ select:focus {
   line-height: 1.45;
   display: block;
 }
+
+/* V3: Garante que o player de vídeo abra sobre o modal de estudo quando acionado lá dentro */
+#videoModal {
+  z-index: 90;
+}

@@ -8,7 +8,7 @@
 
 const API_URL = "https://script.google.com/macros/s/AKfycbw8XKSdpnB1noLf5w1GSr14NzSoMdM1WagP8S6Xy1x0HD1ja-QE_Kd8kk6o_jjem3Sl/exec";
 const DEFAULT_PRAYER_URL = "https://forms.gle/N2mFzpa1ERgid4UaA";
-const CACHE_KEY = "celebra_db_cache_v2027_2";
+const CACHE_KEY = "celebra_db_cache_v2027_4";
 const THEME_KEY = "celebra_theme_v2027";
 
 const state = {
@@ -132,6 +132,24 @@ function extractYouTubeId(url) {
   if (!url || typeof url !== "string") return "";
   const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
   return match ? match[1] : "";
+}
+
+function extractDriveFileId(url) {
+  if (!url || typeof url !== "string") return "";
+  const trimmed = url.trim();
+  const matchFile = trimmed.match(/drive\.google\.com\/file\/d\/([^/?#]+)/);
+  if (matchFile && matchFile[1]) return matchFile[1];
+  const matchOpen = trimmed.match(/drive\.google\.com\/(?:open|uc)\?.*id=([^&]+)/);
+  if (matchOpen && matchOpen[1]) return matchOpen[1];
+  return "";
+}
+
+function getVideoEmbedUrl(url) {
+  const ytId = extractYouTubeId(url);
+  if (ytId) return `https://www.youtube.com/embed/${ytId}?autoplay=1`;
+  const driveId = extractDriveFileId(url);
+  if (driveId) return `https://drive.google.com/file/d/${driveId}/preview`;
+  return "";
 }
 
 function isPublished(item) {
@@ -331,7 +349,7 @@ function renderAll() {
 
 function updatePrayerLinks() {
   const url = getPrayerUrl();
-  ["quickPrayerLink", "homePrayerBtn", "btnCelebraPrayer"].forEach((id) => {
+  ["quickPrayerLink", "homePrayerBtn"].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.href = url;
   });
@@ -493,7 +511,11 @@ function openStudyModal(id) {
     actions.push(`<a class="btn-primary" href="${escapeHtml(item.pdf_url)}" target="_blank" rel="noopener">Abrir Material (PDF)</a>`);
   }
   if (item.video_url && String(item.video_url).startsWith("http")) {
-    actions.push(`<a class="btn-secondary" href="${escapeHtml(item.video_url)}" target="_blank" rel="noopener">Assistir Vídeo</a>`);
+    if (getVideoEmbedUrl(item.video_url)) {
+      actions.push(`<button class="btn-secondary" onclick="openStudyVideo('${escapeHtml(item.id)}')">Assistir Vídeo ▶</button>`);
+    } else {
+      actions.push(`<a class="btn-secondary" href="${escapeHtml(item.video_url)}" target="_blank" rel="noopener">Assistir Vídeo</a>`);
+    }
   }
   actions.push(`<button class="btn-outline" onclick="shareStudy('${escapeHtml(item.id)}')">Compartilhar</button>`);
   document.getElementById("studyModalLinks").innerHTML = actions.join("");
@@ -611,12 +633,18 @@ function renderVideos() {
   }
 
   grid.innerHTML = filtered.map((v) => {
-    const ytId = extractYouTubeId(v.youtube_url);
-    const thumb = toDirectImageUrl(v.thumbnail_url) || (ytId ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` : "");
+    const rawVideoUrl = v.youtube_url || v.video_url || "";
+    const ytId = extractYouTubeId(rawVideoUrl);
+    const driveId = extractDriveFileId(rawVideoUrl);
+    const thumb =
+      toDirectImageUrl(v.thumbnail_url) ||
+      (ytId ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` : "") ||
+      (driveId ? `https://drive.google.com/thumbnail?id=${driveId}&sz=w800` : "");
+
     return `
       <article class="content-card" onclick="openVideoModal('${escapeHtml(v.id)}')">
         ${thumb
-          ? `<img class="card-cover" src="${thumb}" alt="${escapeHtml(v.titulo)}" loading="lazy" />`
+          ? `<img class="card-cover" src="${thumb}" alt="${escapeHtml(v.titulo)}" loading="lazy" onerror="this.outerHTML='<div class=\'card-cover-placeholder\'>▶ Vídeo</div>'" />`
           : `<div class="card-cover-placeholder">▶ Vídeo</div>`
         }
         <div class="card-body">
@@ -633,18 +661,16 @@ function renderVideos() {
   }).join("");
 }
 
-function openVideoModal(id) {
-  const v = (state.db.videos || []).find((item) => String(item.id) === String(id));
-  if (!v) return;
-  const ytId = extractYouTubeId(v.youtube_url);
-  document.getElementById("videoModalTitle").textContent = v.titulo || "Vídeo";
-  document.getElementById("videoModalDesc").textContent = v.descricao || "";
+function openVideoPlayer({ title, url, description }) {
+  const embedUrl = getVideoEmbedUrl(url);
+  document.getElementById("videoModalTitle").textContent = title || "Vídeo";
+  document.getElementById("videoModalDesc").textContent = description || "";
   const wrap = document.getElementById("videoFrameWrap");
 
-  if (ytId) {
-    wrap.innerHTML = `<iframe src="https://www.youtube.com/embed/${ytId}?autoplay=1" allowfullscreen allow="autoplay; encrypted-media"></iframe>`;
-  } else if (v.youtube_url) {
-    wrap.innerHTML = `<div class="empty-state" style="height:100%;display:flex;align-items:center;justify-content:center;"><a class="btn-primary" href="${escapeHtml(v.youtube_url)}" target="_blank" rel="noopener">Abrir link do vídeo</a></div>`;
+  if (embedUrl) {
+    wrap.innerHTML = `<iframe src="${escapeHtml(embedUrl)}" allowfullscreen allow="autoplay; encrypted-media; fullscreen"></iframe>`;
+  } else if (url) {
+    wrap.innerHTML = `<div class="empty-state" style="height:100%;display:flex;align-items:center;justify-content:center;"><a class="btn-primary" href="${escapeHtml(url)}" target="_blank" rel="noopener">Abrir link do vídeo</a></div>`;
   } else {
     wrap.innerHTML = `<div class="empty-state">Link de vídeo não configurado.</div>`;
   }
@@ -653,9 +679,33 @@ function openVideoModal(id) {
   document.body.style.overflow = "hidden";
 }
 
+function openVideoModal(id) {
+  const v = (state.db.videos || []).find((item) => String(item.id) === String(id));
+  if (!v) return;
+  openVideoPlayer({
+    title: v.titulo,
+    url: v.youtube_url || v.video_url || "",
+    description: v.descricao
+  });
+}
+
+function openStudyVideo(id) {
+  const item = (state.db.sabedoria || []).find((s) => String(s.id) === String(id));
+  if (!item || !item.video_url) return;
+  openVideoPlayer({
+    title: item.titulo,
+    url: item.video_url,
+    description: item.referencia || ""
+  });
+}
+
 function closeVideoModal() {
   document.getElementById("videoFrameWrap").innerHTML = "";
-  closeModal("videoModal");
+  document.getElementById("videoModal").classList.add("hidden");
+  const studyOpen = !document.getElementById("studyModal").classList.contains("hidden");
+  if (!studyOpen) {
+    document.body.style.overflow = "";
+  }
 }
 
 function renderHistoria() {
