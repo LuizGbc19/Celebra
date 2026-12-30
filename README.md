@@ -19,3 +19,9 @@ Aplicativo oficial da **Comunidade Evangélica Luz e Esperança para o Brasil (c
 
 ## Novidades da v4
 - **Pasta de Vídeos do Google Drive (Lista Direta):** Na aba `videos` da planilha, basta colar o link de uma pasta do Google Drive (`https://drive.google.com/drive/folders/...`) na coluna `youtube_url`. O novo `apps-script/Code.gs` lê automaticamente todos os vídeos da pasta (do mais recente para o mais antigo), usa o nome do arquivo como título, carrega a miniatura e reproduz direto na página.
+
+## Novidades da v5
+- **Correção da Agenda (`30/12/1899`):** `Code.gs` agora usa `getDisplayValues()` para preservar exatamente os horários (`10:00`, `09:00`, `19:00`) e textos da planilha.
+- **Correção das Galerias de Fotos:** `app.js` e `Code.gs` agora extraem automaticamente o ID da pasta do Google Drive mesmo quando o link completo (`https://drive.google.com/drive/folders/...`) é colado na coluna `drive_folder_id`.
+- **Nova Aba Agenda:** Divide automaticamente os eventos em **Próximos** (incluindo cultos fixos recorrentes com tag `Fixo`) e **Já Passaram** (eventos com data anterior a hoje ou status `passado`/`encerrado`). A Home exibe apenas os próximos e fixos.
+- **Nova Aba Formulários:** Reúne **Pedido de Oração** (https://forms.gle/N2mFzpa1ERgid4UaA) e **Pedido de Célula** (https://forms.gle/7PwTAxKiqkyzgQEf6), com suporte opcional à aba `formularios` na planilha.

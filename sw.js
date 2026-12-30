@@ -1,4 +1,4 @@
-const CACHE_NAME = 'celebra-pwa-v2027.4';
+const CACHE_NAME = 'celebra-pwa-v2027.5';
 const ASSETS = [
   './',
   './index.html',

@@ -1,14 +1,15 @@
 /* ==========================================================================
-   APP CELEBRA — PWA 2027 (v2)
+   APP CELEBRA — PWA 2027 (v5)
    - Integração Google Apps Script (CELEBRA_DB - App 2027)
-   - Bíblia NBV 100% offline via ./pt_nbv.json
-   - Pedidos de Oração (Google Forms)
-   - Filtro Momentos de Sabedoria: Todos / Adultos / Kids
+   - 7 Abas: Início, Agenda, Sabedoria, Mídia, Bíblia (NBV offline), Formulários, Celebra
+   - Correção de horários da agenda (sem "30/12/1899") e separação Próximos vs Já Passaram
+   - Correção de galerias de fotos aceitando link completo ou ID da pasta do Drive
    ========================================================================== */
 
 const API_URL = "https://script.google.com/macros/s/AKfycbw8XKSdpnB1noLf5w1GSr14NzSoMdM1WagP8S6Xy1x0HD1ja-QE_Kd8kk6o_jjem3Sl/exec";
 const DEFAULT_PRAYER_URL = "https://forms.gle/N2mFzpa1ERgid4UaA";
-const CACHE_KEY = "celebra_db_cache_v2027_4";
+const DEFAULT_CELL_URL = "https://forms.gle/7PwTAxKiqkyzgQEf6";
+const CACHE_KEY = "celebra_db_cache_v2027_5";
 const THEME_KEY = "celebra_theme_v2027";
 
 const state = {
@@ -36,7 +37,8 @@ const FALLBACK_DB = {
     destaque_mes_subtitulo: "Janeiro de 2027",
     logo_claro_url: "",
     logo_escuro_url: "",
-    oracao_url: DEFAULT_PRAYER_URL
+    oracao_url: DEFAULT_PRAYER_URL,
+    celula_url: DEFAULT_CELL_URL
   },
   sabedoria: [
     {
@@ -76,6 +78,16 @@ const FALLBACK_DB = {
       local: "Templo Principal",
       descricao: "Início da série especial de estudos de Janeiro de 2027.",
       status: "publicado"
+    },
+    {
+      id: "ag-03",
+      data: "Todas as Quintas",
+      dia_semana: "Quinta",
+      horario: "19:00",
+      evento: "Célula",
+      local: "Casa Pastor",
+      descricao: "Células semanais para adoração a Deus.",
+      status: "publicado"
     }
   ],
   historia: [
@@ -102,11 +114,12 @@ const FALLBACK_DB = {
     waze_url: "https://waze.com/ul?q=Rua+Castelo+de+Leca+499+Sao+Paulo",
     maps_embed_url: "",
     instagram_url: "",
-    whatsapp_url: "",
-    oracao_url: DEFAULT_PRAYER_URL
-  }
+    whatsapp_url: ""
+  },
+  formularios: []
 };
 
+// ==================== UTILITÁRIOS ====================
 function toDirectImageUrl(url) {
   if (!url || typeof url !== "string") return "";
   const trimmed = url.trim();
@@ -116,6 +129,17 @@ function toDirectImageUrl(url) {
   const matchOpen = trimmed.match(/drive\.google\.com\/(?:open|uc)\?.*id=([^&]+)/);
   if (matchOpen && matchOpen[1]) return `https://lh3.googleusercontent.com/d/${matchOpen[1]}`;
   return trimmed;
+}
+
+function extractDriveFolderId(input) {
+  if (!input || typeof input !== "string") return "";
+  const str = input.trim();
+  if (!str || str.includes("COLOQUE_O_ID")) return "";
+  const mFolder = str.match(/drive\.google\.com\/drive\/(?:u\/\d+\/)?folders\/([a-zA-Z0-9_-]+)/);
+  if (mFolder && mFolder[1]) return mFolder[1];
+  const mId = str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (mId && mId[1]) return mId[1];
+  return str.split("?")[0].split("#")[0].trim();
 }
 
 function extractIframeSrc(value) {
@@ -155,7 +179,8 @@ function getVideoEmbedUrl(url) {
 function isPublished(item) {
   if (!item) return false;
   if (!("status" in item) || !item.status) return true;
-  return String(item.status).trim().toLowerCase() === "publicado";
+  const st = String(item.status).trim().toLowerCase();
+  return st === "publicado";
 }
 
 function normalizeKeyValueSheet(raw) {
@@ -183,7 +208,8 @@ function normalizePayload(raw) {
     localizacao: {
       ...FALLBACK_DB.localizacao,
       ...normalizeKeyValueSheet(data.localizacao)
-    }
+    },
+    formularios: Array.isArray(data.formularios) ? data.formularios : []
   };
 }
 
@@ -211,12 +237,51 @@ function showToast(msg) {
   window.__toastTimer = setTimeout(() => toast.classList.add("hidden"), 2600);
 }
 
-function getPrayerUrl() {
-  const cfgUrl = state.db?.config_home?.oracao_url;
-  const locUrl = state.db?.localizacao?.oracao_url;
-  if (cfgUrl && String(cfgUrl).startsWith("http")) return cfgUrl;
-  if (locUrl && String(locUrl).startsWith("http")) return locUrl;
-  return DEFAULT_PRAYER_URL;
+// Limpa horários corrompidos por versão antiga do Apps Script (ex.: "30/12/1899" ou ISO 1899)
+function formatAgendaHorario(raw) {
+  const str = String(raw || "").trim();
+  if (!str) return "--:--";
+  if (str === "30/12/1899" || str === "31/12/1899") return "Horário";
+  const isoMatch = str.match(/1899-12-3[01]T(\d{2}:\d{2})/);
+  if (isoMatch) return isoMatch[1];
+  const hhmm = str.match(/^(\d{1,2}:\d{2})/);
+  if (hhmm) return hhmm[1];
+  return str;
+}
+
+// Interpreta uma data específica ("DD/MM/YYYY" ou "YYYY-MM-DD") para classificar Próximo vs Passado
+function parseSpecificDate(str) {
+  if (!str) return null;
+  const s = String(str).trim();
+  const br = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (br) {
+    const d = new Date(Number(br[3]), Number(br[2]) - 1, Number(br[1]));
+    return isNaN(d.getTime()) ? null : d;
+  }
+  const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (iso) {
+    const d = new Date(Number(iso[1]), Number(iso[2]) - 1, Number(iso[3]));
+    return isNaN(d.getTime()) ? null : d;
+  }
+  return null;
+}
+
+function classifyAgendaItem(item) {
+  const st = normalizeText(item.status || "publicado");
+  if (st === "passado" || st === "encerrado" || st === "realizado") {
+    return { bucket: "past", isFixed: false, dateObj: parseSpecificDate(item.data) };
+  }
+  const parsed = parseSpecificDate(item.data);
+  if (!parsed) {
+    // Texto recorrente/fixo (ex.: "Todos os domingos", "Todas as Quintas")
+    return { bucket: "upcoming", isFixed: true, dateObj: null };
+  }
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (parsed < today) {
+    return { bucket: "past", isFixed: false, dateObj: parsed };
+  }
+  return { bucket: "upcoming", isFixed: false, dateObj: parsed };
 }
 
 function getStudyAudience(item) {
@@ -230,6 +295,7 @@ function getStudyAudience(item) {
   return "Adultos";
 }
 
+// ==================== TEMA & LOGO OFICIAL ====================
 function initTheme() {
   const saved = localStorage.getItem(THEME_KEY) || "light";
   applyTheme(saved);
@@ -277,6 +343,7 @@ function updateHeaderLogo() {
   }
 }
 
+// ==================== NAVEGAÇÃO ====================
 function switchTab(tabName) {
   document.querySelectorAll(".tab-view").forEach((el) => el.classList.remove("active"));
   document.getElementById(`tab-${tabName}`)?.classList.add("active");
@@ -284,6 +351,13 @@ function switchTab(tabName) {
     btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName);
   });
   window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function setAgendaSubtab(sub) {
+  document.getElementById("segAgendaProximos").classList.toggle("active", sub === "proximos");
+  document.getElementById("segAgendaPassados").classList.toggle("active", sub === "passados");
+  document.getElementById("agendaProximosView").classList.toggle("hidden", sub !== "proximos");
+  document.getElementById("agendaPassadosView").classList.toggle("hidden", sub !== "passados");
 }
 
 function setMidiaSubtab(sub) {
@@ -310,6 +384,7 @@ function openCelebraSubtab(sub) {
   setCelebraSubtab(sub);
 }
 
+// ==================== SINCRONIZAÇÃO COM GOOGLE APPS SCRIPT ====================
 async function syncData(manual = false) {
   const refreshBtn = document.getElementById("refreshBtn");
   const banner = document.getElementById("syncBanner");
@@ -336,23 +411,75 @@ async function syncData(manual = false) {
   }
 }
 
+// ==================== RENDERIZAÇÃO GERAL ====================
 function renderAll() {
   updateHeaderLogo();
-  updatePrayerLinks();
   renderHome();
+  renderAgendaTab();
   renderSabedoria();
   renderGalerias();
   renderVideos();
+  renderFormularios();
   renderHistoria();
   renderLocalizacao();
 }
 
-function updatePrayerLinks() {
-  const url = getPrayerUrl();
-  ["quickPrayerLink", "homePrayerBtn"].forEach((id) => {
-    const el = document.getElementById(id);
-    if (el) el.href = url;
+function getPartitionedAgenda() {
+  const all = (state.db.agenda || []).filter((item) => {
+    if (!item) return false;
+    const st = normalizeText(item.status || "publicado");
+    return st === "publicado" || st === "passado" || st === "encerrado" || st === "realizado";
   });
+
+  const upcoming = [];
+  const past = [];
+
+  all.forEach((item) => {
+    const info = classifyAgendaItem(item);
+    const enriched = { ...item, _meta: info };
+    if (info.bucket === "past") past.push(enriched);
+    else upcoming.push(enriched);
+  });
+
+  // Próximos: datas específicas mais próximas primeiro, seguidas pelos fixos (ou mantendo ordem natural dos fixos)
+  upcoming.sort((a, b) => {
+    if (a._meta.dateObj && b._meta.dateObj) return a._meta.dateObj - b._meta.dateObj;
+    if (a._meta.dateObj && !b._meta.dateObj) return -1;
+    if (!a._meta.dateObj && b._meta.dateObj) return 1;
+    return 0;
+  });
+
+  // Passados: mais recentes primeiro
+  past.sort((a, b) => {
+    if (a._meta.dateObj && b._meta.dateObj) return b._meta.dateObj - a._meta.dateObj;
+    return 0;
+  });
+
+  return { upcoming, past };
+}
+
+function renderAgendaCard(item, isPast = false) {
+  const horario = formatAgendaHorario(item.horario);
+  const badgeHtml = isPast
+    ? `<span class="badge-past">Realizado</span>`
+    : (item._meta?.isFixed ? `<span class="badge-fixed">Fixo</span>` : `<span class="badge-petrol">Em breve</span>`);
+
+  return `
+    <div class="agenda-item ${isPast ? "is-past" : ""}">
+      <div class="agenda-time-box">
+        <span class="agenda-hour">${escapeHtml(horario)}</span>
+        <span class="agenda-day">${escapeHtml(item.dia_semana || "")}</span>
+      </div>
+      <div class="agenda-info">
+        <div class="agenda-title-row">
+          <h4>${escapeHtml(item.evento)}</h4>
+          ${badgeHtml}
+        </div>
+        <div class="agenda-meta">${escapeHtml(item.data)}${item.local ? " · " + escapeHtml(item.local) : ""}</div>
+        ${item.descricao ? `<p>${escapeHtml(item.descricao)}</p>` : ""}
+      </div>
+    </div>
+  `;
 }
 
 function renderHome() {
@@ -364,26 +491,28 @@ function renderHome() {
   document.getElementById("homeHighlightTitle").textContent = cfg.destaque_mes_titulo || "Momentos de Sabedoria";
   document.getElementById("homeHighlightSub").textContent = cfg.destaque_mes_subtitulo || "";
 
-  const agendaItems = (state.db.agenda || []).filter(isPublished);
+  const { upcoming } = getPartitionedAgenda();
   const container = document.getElementById("homeAgendaList");
-  if (!agendaItems.length) {
-    container.innerHTML = `<div class="empty-state">Nenhum evento publicado na agenda no momento.</div>`;
+  if (!upcoming.length) {
+    container.innerHTML = `<div class="empty-state">Nenhum culto ou evento futuro programado no momento.</div>`;
     return;
   }
 
-  container.innerHTML = agendaItems.map((item) => `
-    <div class="agenda-item">
-      <div class="agenda-time-box">
-        <span class="agenda-hour">${escapeHtml(item.horario || "--:--")}</span>
-        <span class="agenda-day">${escapeHtml(item.dia_semana || "")}</span>
-      </div>
-      <div class="agenda-info">
-        <h4>${escapeHtml(item.evento)}</h4>
-        <div class="agenda-meta">${escapeHtml(item.data)}${item.local ? " · " + escapeHtml(item.local) : ""}</div>
-        ${item.descricao ? `<p>${escapeHtml(item.descricao)}</p>` : ""}
-      </div>
-    </div>
-  `).join("");
+  container.innerHTML = upcoming.map((item) => renderAgendaCard(item, false)).join("");
+}
+
+function renderAgendaTab() {
+  const { upcoming, past } = getPartitionedAgenda();
+
+  const proxEl = document.getElementById("agendaProximosList");
+  proxEl.innerHTML = upcoming.length
+    ? upcoming.map((item) => renderAgendaCard(item, false)).join("")
+    : `<div class="empty-state">Nenhum culto ou evento próximo cadastrado.</div>`;
+
+  const passEl = document.getElementById("agendaPassadosList");
+  passEl.innerHTML = past.length
+    ? past.map((item) => renderAgendaCard(item, true)).join("")
+    : `<div class="empty-state">Nenhum evento anterior registrado ainda. Eventos com data específica (ex.: 15/01/2027) aparecerão aqui automaticamente após a data passar.</div>`;
 }
 
 function shareVerseHome() {
@@ -396,6 +525,65 @@ function shareVerseHome() {
   }
 }
 
+// ==================== ABA FORMULÁRIOS ====================
+function renderFormularios() {
+  const cfg = state.db.config_home || {};
+  const prayerUrl = (cfg.oracao_url && String(cfg.oracao_url).startsWith("http")) ? cfg.oracao_url : DEFAULT_PRAYER_URL;
+  const cellUrl = (cfg.celula_url && String(cfg.celula_url).startsWith("http")) ? cfg.celula_url : DEFAULT_CELL_URL;
+
+  const sheetForms = (state.db.formularios || []).filter(isPublished);
+
+  const defaultForms = [
+    {
+      id: "form-oracao",
+      icone: "🙏",
+      categoria: "Intercessão",
+      titulo: "Pedido de Oração",
+      descricao: "Compartilhe seu pedido de oração ou motivo de gratidão. Nossa equipe pastoral e de intercessão estará orando por você e sua família.",
+      url: prayerUrl,
+      cta: "Enviar Pedido de Oração ↗"
+    },
+    {
+      id: "form-celula",
+      icone: "🏠",
+      categoria: "Comunhão",
+      titulo: "Pedido de Célula",
+      descricao: "Quer participar de uma célula, receber uma visita ou abrir sua casa para um encontro semanal? Preencha o formulário para conectarmos você.",
+      url: cellUrl,
+      cta: "Preencher Pedido de Célula ↗"
+    }
+  ];
+
+  // Se houver aba `formularios` preenchida na planilha, usa os itens publicados dela; senão usa os dois oficiais
+  const formsList = sheetForms.length
+    ? sheetForms.map((f) => ({
+        id: f.id || f.titulo,
+        icone: f.icone || "📝",
+        categoria: f.categoria || "Formulário",
+        titulo: f.titulo || "Formulário",
+        descricao: f.descricao || "",
+        url: f.url || "",
+        cta: "Abrir Formulário ↗"
+      }))
+    : defaultForms;
+
+  const grid = document.getElementById("formulariosGrid");
+  grid.innerHTML = formsList.map((f) => `
+    <article class="form-card">
+      <div class="form-card-head">
+        <span class="badge-petrol">${escapeHtml(f.categoria)}</span>
+        <span class="form-card-icon" aria-hidden="true">${escapeHtml(f.icone)}</span>
+      </div>
+      <h2 class="form-card-title">${escapeHtml(f.titulo)}</h2>
+      <p class="form-card-desc">${escapeHtml(f.descricao)}</p>
+      <div class="form-card-actions">
+        <a class="btn-primary" href="${escapeHtml(f.url)}" target="_blank" rel="noopener">${escapeHtml(f.cta)}</a>
+      </div>
+    </article>
+  `).join("");
+}
+
+// ==================== MOMENTOS DE SABEDORIA (ADULTOS E KIDS) ====================
 function selectSabedoriaAudience(audience) {
   state.sabedoriaAudience = audience;
   state.sabedoriaCat = "Todos";
@@ -543,6 +731,7 @@ ${item.texto_resumo || ""}
   }
 }
 
+// ==================== MÍDIA: GALERIAS & VÍDEOS ====================
 function renderGalerias() {
   const items = (state.db.galerias || []).filter(isPublished);
   const categories = ["Todos", ...new Set(items.map((i) => i.categoria).filter(Boolean))];
@@ -593,23 +782,25 @@ async function openAlbumModal(id) {
   document.getElementById("albumModal").classList.remove("hidden");
   document.body.style.overflow = "hidden";
 
-  const folderId = String(alb.drive_folder_id || "").trim();
-  if (!folderId || folderId.includes("COLOQUE_O_ID")) {
+  // Extrai o ID limpo mesmo que o usuário tenha colado a URL completa da pasta na planilha
+  const folderId = extractDriveFolderId(alb.drive_folder_id || "");
+  if (!folderId) {
     grid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">Pasta de fotos ainda não vinculada na planilha (coluna <strong>drive_folder_id</strong>).</div>`;
     return;
   }
 
   try {
-    const res = await fetch(`${API_URL}?action=album&folderId=${encodeURIComponent(folderId)}`);
+    const res = await fetch(`${API_URL}?action=album&folderId=${encodeURIComponent(folderId)}&t=${Date.now()}`);
     const json = await res.json();
     const photos = json.photos || json.files || [];
     if (!photos.length) {
-      grid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">Nenhuma foto encontrada nesta pasta do Drive.</div>`;
+      grid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">Nenhuma foto encontrada nesta pasta do Drive. Verifique se a pasta está compartilhada como "Qualquer pessoa com o link" e se o Apps Script foi atualizado.</div>`;
       return;
     }
     grid.innerHTML = photos.map((p) => {
-      const src = toDirectImageUrl(p.url || `https://drive.google.com/file/d/${p.id}/view`);
-      return `<img class="photo-thumb" src="${src}" alt="${escapeHtml(p.name || "Foto")}" loading="lazy" onclick="openLightbox('${src}')" />`;
+      const fullUrl = toDirectImageUrl(p.url || `https://drive.google.com/file/d/${p.id}/view`);
+      const thumbUrl = p.thumbUrl || `https://drive.google.com/thumbnail?id=${p.id}&sz=w800`;
+      return `<img class="photo-thumb" src="${thumbUrl}" alt="${escapeHtml(p.name || "Foto")}" loading="lazy" onerror="if(this.src!=='${fullUrl}')this.src='${fullUrl}'" onclick="openLightbox('${fullUrl}')" />`;
     }).join("");
   } catch (err) {
     grid.innerHTML = `<div class="empty-state" style="grid-column: 1 / -1;">Não foi possível carregar as fotos agora. Verifique se a pasta do Drive está pública para leitura.</div>`;
@@ -708,6 +899,7 @@ function closeVideoModal() {
   }
 }
 
+// ==================== HISTÓRIA & LOCALIZAÇÃO ====================
 function renderHistoria() {
   const items = [...(state.db.historia || [])].sort((a, b) => Number(a.ordem || 0) - Number(b.ordem || 0));
   const container = document.getElementById("historiaTimeline");
@@ -774,6 +966,7 @@ function copyAddress() {
   navigator.clipboard.writeText(full).then(() => showToast("Endereço copiado!"));
 }
 
+// ==================== LEITOR DA BÍBLIA (JSON LOCAL: ./pt_nbv.json) ====================
 async function initBible() {
   const statusEl = document.getElementById("bibleStatusLabel");
   const versesEl = document.getElementById("bibleVerses");
@@ -983,6 +1176,7 @@ function copyBibleVerse(ref, el) {
   navigator.clipboard.writeText(text).then(() => showToast(`Copiado: ${ref}`));
 }
 
+// ==================== MODAIS & LIGHTBOX ====================
 function closeModal(id) {
   document.getElementById(id).classList.add("hidden");
   document.body.style.overflow = "";
@@ -1005,6 +1199,7 @@ function closeLightbox() {
   document.getElementById("lightboxImg").src = "";
 }
 
+// ==================== INICIALIZAÇÃO ====================
 document.addEventListener("DOMContentLoaded", () => {
   initTheme();
   try {

@@ -1364,3 +1364,137 @@ select:focus {
 #videoModal {
   z-index: 90;
 }
+
+
+/* ==================== V5: 7 ABAS, AGENDA E FORMULÁRIOS ==================== */
+.nav-pill {
+  padding: 8px 11px;
+  font-size: 0.84rem;
+}
+
+.bottom-nav {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0 4px env(safe-area-inset-bottom);
+}
+
+.bottom-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.bottom-item {
+  flex: 1 0 64px;
+  min-width: 64px;
+}
+
+@media (min-width: 768px) {
+  .bottom-nav {
+    display: none;
+  }
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 4px 0;
+}
+
+.agenda-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.agenda-title-row h4 {
+  margin: 0;
+}
+
+.agenda-item.is-past {
+  opacity: 0.78;
+}
+
+.badge-fixed {
+  display: inline-block;
+  background: rgba(61, 110, 142, 0.14);
+  color: var(--petrol);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+[data-theme="dark"] .badge-fixed {
+  background: rgba(93, 152, 189, 0.24);
+  color: #B4D7EE;
+}
+
+.badge-past {
+  display: inline-block;
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.forms-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 16px;
+}
+
+.form-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--petrol);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.form-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.form-card-icon {
+  font-size: 1.65rem;
+}
+
+.form-card-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+.form-card-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+  flex: 1;
+}
+
+.form-card-actions {
+  display: flex;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.form-card-actions .btn-primary {
+  flex: 1;
+}

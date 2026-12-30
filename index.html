@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#122645" />
-  <meta name="description" content="celebra — Comunidade Evangélica Luz e Esperança para o Brasil. Momentos de Sabedoria, Mídia, Bíblia NBV, Pedidos de Oração, História e Localização." />
+  <meta name="description" content="celebra — Comunidade Evangélica Luz e Esperança para o Brasil. Agenda, Momentos de Sabedoria, Mídia, Bíblia NBV, Formulários, História e Localização." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="celebra" />
@@ -27,7 +27,6 @@
     <div class="header-inner">
       <button class="brand-trigger" onclick="switchTab('home')" aria-label="Ir para Início">
         <div class="brand-logo-wrap" id="brandLogoWrap">
-          <!-- Logo oficial carregado dinamicamente da planilha (claro/escuro) com fallback oficial CelebraCruz -->
           <img id="brandLogoImg" class="brand-logo-img hidden" alt="celebra" />
           <div id="brandLogoFallback" class="brand-logo-fallback">
             <img src="./icon-192.png" alt="celebra" class="brand-icon-img" />
@@ -36,12 +35,14 @@
         </div>
       </button>
 
-      <!-- Navegação Desktop -->
+      <!-- Navegação Desktop (7 abas) -->
       <nav class="desktop-nav" aria-label="Navegação principal">
         <button class="nav-pill active" data-tab="home" onclick="switchTab('home')">Início</button>
+        <button class="nav-pill" data-tab="agenda" onclick="switchTab('agenda')">Agenda</button>
         <button class="nav-pill" data-tab="sabedoria" onclick="switchTab('sabedoria')">Sabedoria</button>
         <button class="nav-pill" data-tab="midia" onclick="switchTab('midia')">Mídia</button>
         <button class="nav-pill" data-tab="biblia" onclick="switchTab('biblia')">Bíblia</button>
+        <button class="nav-pill" data-tab="formularios" onclick="switchTab('formularios')">Formulários</button>
         <button class="nav-pill" data-tab="celebra" onclick="switchTab('celebra')">Celebra</button>
       </nav>
 
@@ -85,51 +86,60 @@
 
       <!-- Atalhos Rápidos -->
       <div class="quick-grid">
+        <button class="quick-tile" onclick="switchTab('agenda')">
+          <span class="quick-icon">📅</span>
+          <span class="quick-label">Agenda</span>
+        </button>
         <button class="quick-tile" onclick="switchTab('sabedoria')">
           <span class="quick-icon">📖</span>
           <span class="quick-label">Sabedoria</span>
         </button>
         <button class="quick-tile" onclick="openMediaSubtab('fotos')">
           <span class="quick-icon">📷</span>
-          <span class="quick-label">Fotos</span>
+          <span class="quick-label">Mídia</span>
         </button>
-        <button class="quick-tile" onclick="openMediaSubtab('videos')">
-          <span class="quick-icon">🎬</span>
-          <span class="quick-label">Vídeos</span>
+        <button class="quick-tile" onclick="switchTab('formularios')">
+          <span class="quick-icon">📝</span>
+          <span class="quick-label">Formulários</span>
         </button>
-        <a id="quickPrayerLink" class="quick-tile" href="https://forms.gle/N2mFzpa1ERgid4UaA" target="_blank" rel="noopener">
-          <span class="quick-icon">🙏</span>
-          <span class="quick-label">Oração</span>
-        </a>
       </div>
 
-      <!-- Card Dedicado: Pedidos de Oração -->
-      <div class="prayer-card">
-        <div class="prayer-card-content">
-          <span class="badge-petrol">Intercessão</span>
-          <h3 class="prayer-title">Pedidos de Oração</h3>
-          <p class="prayer-desc">Envie seu pedido de oração ou agradecimento. Nossa equipe estará orando por você e sua família.</p>
-        </div>
-        <a id="homePrayerBtn" class="btn-primary prayer-btn" href="https://forms.gle/N2mFzpa1ERgid4UaA" target="_blank" rel="noopener">
-          Enviar Pedido de Oração ↗
-        </a>
-      </div>
-
-      <!-- Agenda / Próximos Cultos -->
+      <!-- Próximos Cultos e Eventos (apenas os que virão + fixos) -->
       <div class="section-header">
-        <h3 class="section-title">Agenda</h3>
+        <h3 class="section-title">Próximos Cultos e Eventos</h3>
+        <button class="link-btn" onclick="switchTab('agenda')">Ver agenda completa →</button>
       </div>
       <div id="homeAgendaList" class="agenda-list"></div>
     </section>
 
-    <!-- ==================== ABA 2: MOMENTOS DE SABEDORIA ==================== -->
+    <!-- ==================== ABA 2: AGENDA ==================== -->
+    <section id="tab-agenda" class="tab-view">
+      <div class="view-intro">
+        <h1 class="view-title">Agenda</h1>
+        <p class="view-subtitle">Cultos fixos, próximos encontros e histórico de eventos realizados.</p>
+      </div>
+
+      <div class="segmented-control" role="tablist" aria-label="Filtrar agenda">
+        <button class="seg-btn active" id="segAgendaProximos" onclick="setAgendaSubtab('proximos')">Próximos</button>
+        <button class="seg-btn" id="segAgendaPassados" onclick="setAgendaSubtab('passados')">Já Passaram</button>
+      </div>
+
+      <div id="agendaProximosView">
+        <div id="agendaProximosList" class="agenda-list"></div>
+      </div>
+
+      <div id="agendaPassadosView" class="hidden">
+        <div id="agendaPassadosList" class="agenda-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 3: MOMENTOS DE SABEDORIA ==================== -->
     <section id="tab-sabedoria" class="tab-view">
       <div class="view-intro">
         <h1 class="view-title">Momentos de Sabedoria</h1>
         <p class="view-subtitle">Estudos bíblicos, doutrinas e materiais para Adultos e Kids.</p>
       </div>
 
-      <!-- Filtro de Público: Todos / Adultos / Kids -->
       <div class="segmented-control segmented-3" role="tablist" aria-label="Filtrar por público">
         <button class="seg-btn active" id="audTodos" onclick="selectSabedoriaAudience('Todos')">Todos</button>
         <button class="seg-btn" id="audAdultos" onclick="selectSabedoriaAudience('Adultos')">Adultos</button>
@@ -150,7 +160,7 @@
       <div id="sabedoriaGrid" class="cards-grid"></div>
     </section>
 
-    <!-- ==================== ABA 3: MÍDIA (FOTOS & VÍDEOS) ==================== -->
+    <!-- ==================== ABA 4: MÍDIA (FOTOS & VÍDEOS) ==================== -->
     <section id="tab-midia" class="tab-view">
       <div class="view-intro">
         <h1 class="view-title">Mídia</h1>
@@ -173,7 +183,7 @@
       </div>
     </section>
 
-    <!-- ==================== ABA 4: BÍBLIA (NBV JSON OFFLINE) ==================== -->
+    <!-- ==================== ABA 5: BÍBLIA (NBV JSON OFFLINE) ==================== -->
     <section id="tab-biblia" class="tab-view">
       <div class="view-intro">
         <h1 class="view-title">Bíblia Sagrada</h1>
@@ -206,7 +216,6 @@
         </div>
       </div>
 
-      <!-- Resultados de busca por palavra-chave -->
       <div id="bibleSearchResults" class="card-surface bible-search-results hidden"></div>
 
       <article id="bibleReader" class="bible-reader card-surface">
@@ -222,7 +231,17 @@
       </article>
     </section>
 
-    <!-- ==================== ABA 5: CELEBRA (HISTÓRIA & LOCALIZAÇÃO) ==================== -->
+    <!-- ==================== ABA 6: FORMULÁRIOS ==================== -->
+    <section id="tab-formularios" class="tab-view">
+      <div class="view-intro">
+        <h1 class="view-title">Formulários</h1>
+        <p class="view-subtitle">Envie seu pedido de oração ou solicite a visita e participação em uma célula.</p>
+      </div>
+
+      <div id="formulariosGrid" class="forms-grid"></div>
+    </section>
+
+    <!-- ==================== ABA 7: CELEBRA (HISTÓRIA & LOCALIZAÇÃO) ==================== -->
     <section id="tab-celebra" class="tab-view">
       <div class="view-intro">
         <h1 class="view-title">celebra</h1>
@@ -234,17 +253,13 @@
         <button class="seg-btn" id="segLocalizacao" onclick="setCelebraSubtab('localizacao')">Localização</button>
       </div>
 
-      <!-- Sub-aba História -->
       <div id="celebraHistoriaView">
         <div id="historiaTimeline" class="timeline"></div>
       </div>
 
-      <!-- Sub-aba Localização -->
       <div id="celebraLocalizacaoView" class="hidden">
         <div class="card-surface location-card">
-          <div class="location-map-wrap" id="locationMapWrap">
-            <!-- Iframe do Google Maps injetado dinamicamente -->
-          </div>
+          <div class="location-map-wrap" id="locationMapWrap"></div>
           <div class="location-body">
             <span class="badge-petrol" id="locHorarios">Domingos às 10:00</span>
             <h2 class="location-address" id="locEndereco">Rua Castelo de Leça, 499 - Jardim Soares, São Paulo - SP</h2>
@@ -266,11 +281,15 @@
     </section>
   </main>
 
-  <!-- Navegação Inferior Mobile (5 Abas) -->
+  <!-- Navegação Inferior Mobile (7 abas com scroll horizontal suave) -->
   <nav class="bottom-nav" aria-label="Navegação inferior">
     <button class="bottom-item active" data-tab="home" onclick="switchTab('home')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
       <span>Início</span>
+    </button>
+    <button class="bottom-item" data-tab="agenda" onclick="switchTab('agenda')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="4" rx="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+      <span>Agenda</span>
     </button>
     <button class="bottom-item" data-tab="sabedoria" onclick="switchTab('sabedoria')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
@@ -283,6 +302,10 @@
     <button class="bottom-item" data-tab="biblia" onclick="switchTab('biblia')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M12 6v7"/><path d="M9.5 9h5"/></svg>
       <span>Bíblia</span>
+    </button>
+    <button class="bottom-item" data-tab="formularios" onclick="switchTab('formularios')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+      <span>Forms</span>
     </button>
     <button class="bottom-item" data-tab="celebra" onclick="switchTab('celebra')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
