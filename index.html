@@ -4,15 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#122645" />
-  <meta name="description" content="celebra — Comunidade Evangélica Luz e Esperança para o Brasil. Momento de Sabedoria, Mídia, Bíblia, História e Localização." />
+  <meta name="description" content="celebra — Comunidade Evangélica Luz e Esperança para o Brasil. Momentos de Sabedoria, Mídia, Bíblia NBV, Pedidos de Oração, História e Localização." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="celebra" />
   <title>celebra</title>
 
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
 
   <!-- Tipografia Oficial 2027: Fraunces (fallback web para New Spirit), Montserrat e Lora -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -27,10 +27,10 @@
     <div class="header-inner">
       <button class="brand-trigger" onclick="switchTab('home')" aria-label="Ir para Início">
         <div class="brand-logo-wrap" id="brandLogoWrap">
-          <!-- Logo oficial carregado dinamicamente da planilha (claro/escuro) com fallback SVG -->
+          <!-- Logo oficial carregado dinamicamente da planilha (claro/escuro) com fallback oficial CelebraCruz -->
           <img id="brandLogoImg" class="brand-logo-img hidden" alt="celebra" />
           <div id="brandLogoFallback" class="brand-logo-fallback">
-            <span class="brand-cross" aria-hidden="true">✝</span>
+            <img src="./icon-192.png" alt="celebra" class="brand-icon-img" />
             <span class="brand-wordmark">celebra</span>
           </div>
         </div>
@@ -80,7 +80,7 @@
           <span class="highlight-arrow">Ler estudos →</span>
         </div>
         <h2 class="highlight-title" id="homeHighlightTitle">Momento de Sabedoria — Doutrinas</h2>
-        <p class="highlight-desc">Acesse os estudos bíblicos, materiais de apoio e leituras da nossa série atual.</p>
+        <p class="highlight-desc">Acesse os estudos bíblicos para Adultos e Kids, materiais de apoio e leituras da nossa série atual.</p>
       </div>
 
       <!-- Atalhos Rápidos -->
@@ -97,10 +97,22 @@
           <span class="quick-icon">🎬</span>
           <span class="quick-label">Vídeos</span>
         </button>
-        <button class="quick-tile" onclick="openCelebraSubtab('localizacao')">
-          <span class="quick-icon">📍</span>
-          <span class="quick-label">Como Chegar</span>
-        </button>
+        <a id="quickPrayerLink" class="quick-tile" href="https://forms.gle/N2mFzpa1ERgid4UaA" target="_blank" rel="noopener">
+          <span class="quick-icon">🙏</span>
+          <span class="quick-label">Oração</span>
+        </a>
+      </div>
+
+      <!-- Card Dedicado: Pedidos de Oração -->
+      <div class="prayer-card">
+        <div class="prayer-card-content">
+          <span class="badge-petrol">Intercessão</span>
+          <h3 class="prayer-title">Pedidos de Oração</h3>
+          <p class="prayer-desc">Envie seu pedido de oração ou agradecimento. Nossa equipe estará orando por você e sua família.</p>
+        </div>
+        <a id="homePrayerBtn" class="btn-primary prayer-btn" href="https://forms.gle/N2mFzpa1ERgid4UaA" target="_blank" rel="noopener">
+          Enviar Pedido de Oração ↗
+        </a>
       </div>
 
       <!-- Agenda / Próximos Cultos -->
@@ -110,11 +122,18 @@
       <div id="homeAgendaList" class="agenda-list"></div>
     </section>
 
-    <!-- ==================== ABA 2: MOMENTO DE SABEDORIA ==================== -->
+    <!-- ==================== ABA 2: MOMENTOS DE SABEDORIA ==================== -->
     <section id="tab-sabedoria" class="tab-view">
       <div class="view-intro">
-        <h1 class="view-title">Momento de Sabedoria</h1>
-        <p class="view-subtitle">Estudos bíblicos, doutrinas e materiais de edificação.</p>
+        <h1 class="view-title">Momentos de Sabedoria</h1>
+        <p class="view-subtitle">Estudos bíblicos, doutrinas e materiais para Adultos e Kids.</p>
+      </div>
+
+      <!-- Filtro de Público: Todos / Adultos / Kids -->
+      <div class="segmented-control segmented-3" role="tablist" aria-label="Filtrar por público">
+        <button class="seg-btn active" id="audTodos" onclick="selectSabedoriaAudience('Todos')">Todos</button>
+        <button class="seg-btn" id="audAdultos" onclick="selectSabedoriaAudience('Adultos')">Adultos</button>
+        <button class="seg-btn" id="audKids" onclick="selectSabedoriaAudience('Kids')">Kids</button>
       </div>
 
       <div class="toolbar">
@@ -154,11 +173,11 @@
       </div>
     </section>
 
-    <!-- ==================== ABA 4: BÍBLIA ==================== -->
+    <!-- ==================== ABA 4: BÍBLIA (NBV JSON OFFLINE) ==================== -->
     <section id="tab-biblia" class="tab-view">
       <div class="view-intro">
         <h1 class="view-title">Bíblia Sagrada</h1>
-        <p class="view-subtitle">Leitura diária e consulta rápida (Almeida).</p>
+        <p class="view-subtitle">Nova Bíblia Viva (NBV) · Leitura rápida e offline.</p>
       </div>
 
       <div class="bible-controls card-surface">
@@ -174,18 +193,21 @@
         </div>
 
         <div class="bible-search-row">
-          <input type="text" id="bibleQuickRef" placeholder="Ir para referência (ex: João 3, Salmos 23, Apocalipse 21:6)" onkeydown="if(event.key==='Enter') searchBibleRef()" />
-          <button class="btn-primary-sm" onclick="searchBibleRef()">Abrir</button>
+          <input type="text" id="bibleQuickRef" placeholder="Referência (ex: João 3:16, Salmos 23) ou palavra-chave..." onkeydown="if(event.key==='Enter') searchBible()" />
+          <button class="btn-primary-sm" onclick="searchBible()">Buscar</button>
         </div>
 
         <div class="bible-font-bar">
-          <span class="muted-label">Tamanho do texto</span>
+          <span class="muted-label" id="bibleStatusLabel">NBV · 66 livros carregados</span>
           <div class="font-btns">
-            <button class="btn-outline-xs" onclick="adjustBibleFont(-1)">A-</button>
-            <button class="btn-outline-xs" onclick="adjustBibleFont(1)">A+</button>
+            <button class="btn-outline-xs" onclick="adjustBibleFont(-1)" title="Diminuir fonte">A-</button>
+            <button class="btn-outline-xs" onclick="adjustBibleFont(1)" title="Aumentar fonte">A+</button>
           </div>
         </div>
       </div>
+
+      <!-- Resultados de busca por palavra-chave -->
+      <div id="bibleSearchResults" class="card-surface bible-search-results hidden"></div>
 
       <article id="bibleReader" class="bible-reader card-surface">
         <div class="bible-reader-header">
@@ -231,6 +253,7 @@
             <div class="action-grid">
               <a id="btnGoogleMaps" class="btn-primary" href="#" target="_blank" rel="noopener">Abrir no Google Maps</a>
               <a id="btnWaze" class="btn-secondary" href="#" target="_blank" rel="noopener">Abrir no Waze</a>
+              <a id="btnCelebraPrayer" class="btn-secondary" href="https://forms.gle/N2mFzpa1ERgid4UaA" target="_blank" rel="noopener">Pedidos de Oração</a>
               <button class="btn-outline" onclick="copyAddress()">Copiar endereço</button>
             </div>
 

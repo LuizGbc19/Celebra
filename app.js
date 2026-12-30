@@ -1,26 +1,31 @@
 /* ==========================================================================
-   APP CELEBRA — PWA 2027
-   Integração Google Apps Script (CELEBRA_DB - App 2027)
+   APP CELEBRA — PWA 2027 (v2)
+   - Integração Google Apps Script (CELEBRA_DB - App 2027)
+   - Bíblia NBV 100% offline via ./pt_nbv.json
+   - Pedidos de Oração (Google Forms)
+   - Filtro Momentos de Sabedoria: Todos / Adultos / Kids
    ========================================================================== */
 
 const API_URL = "https://script.google.com/macros/s/AKfycbw8XKSdpnB1noLf5w1GSr14NzSoMdM1WagP8S6Xy1x0HD1ja-QE_Kd8kk6o_jjem3Sl/exec";
-const CACHE_KEY = "celebra_db_cache_v2027";
+const DEFAULT_PRAYER_URL = "https://forms.gle/N2mFzpa1ERgid4UaA";
+const CACHE_KEY = "celebra_db_cache_v2027_2";
 const THEME_KEY = "celebra_theme_v2027";
 
-// Estado global da aplicação
 const state = {
   db: null,
+  bible: [],
+  sabedoriaAudience: "Todos",
   sabedoriaCat: "Todos",
   sabedoriaView: "cards",
   galeriasCat: "Todos",
   videosCat: "Todos",
   modalFontSize: 1.02,
   bibleFontSize: 1.04,
-  currentBookIdx: 19, // Provérbios
-  currentChapter: 2
+  currentBookIdx: 19,
+  currentChapter: 2,
+  highlightVerse: null
 };
 
-// Dados de fallback (exibidos imediatamente enquanto sincroniza ou em modo offline)
 const FALLBACK_DB = {
   config_home: {
     nome_igreja: "celebra",
@@ -30,11 +35,13 @@ const FALLBACK_DB = {
     destaque_mes_titulo: "Momento de Sabedoria — Doutrinas",
     destaque_mes_subtitulo: "Janeiro de 2027",
     logo_claro_url: "",
-    logo_escuro_url: ""
+    logo_escuro_url: "",
+    oracao_url: DEFAULT_PRAYER_URL
   },
   sabedoria: [
     {
       id: "2027-01-doutrinas",
+      publico: "Adultos",
       mes_ano: "Janeiro de 2027",
       categoria: "Doutrinas",
       titulo: "Fundamentos da Sabedoria",
@@ -95,51 +102,19 @@ const FALLBACK_DB = {
     waze_url: "https://waze.com/ul?q=Rua+Castelo+de+Leca+499+Sao+Paulo",
     maps_embed_url: "",
     instagram_url: "",
-    whatsapp_url: ""
+    whatsapp_url: "",
+    oracao_url: DEFAULT_PRAYER_URL
   }
 };
 
-// ==================== LIVROS DA BÍBLIA (66 LIVROS) ====================
-const BIBLE_BOOKS = [
-  ["Gênesis", "Genesis", 50], ["Êxodo", "Exodus", 40], ["Levítico", "Leviticus", 27],
-  ["Números", "Numbers", 36], ["Deuteronômio", "Deuteronomy", 34], ["Josué", "Joshua", 24],
-  ["Juízes", "Judges", 21], ["Rute", "Ruth", 4], ["1 Samuel", "1 Samuel", 31],
-  ["2 Samuel", "2 Samuel", 24], ["1 Reis", "1 Kings", 22], ["2 Reis", "2 Kings", 25],
-  ["1 Crônicas", "1 Chronicles", 29], ["2 Crônicas", "2 Chronicles", 36], ["Esdras", "Ezra", 10],
-  ["Neemias", "Nehemiah", 13], ["Ester", "Esther", 10], ["Jó", "Job", 42],
-  ["Salmos", "Psalms", 150], ["Provérbios", "Proverbs", 31], ["Eclesiastes", "Ecclesiastes", 12],
-  ["Cânticos", "Song of Solomon", 8], ["Isaías", "Isaiah", 66], ["Jeremias", "Jeremiah", 52],
-  ["Lamentações", "Lamentations", 5], ["Ezequiel", "Ezekiel", 48], ["Daniel", "Daniel", 12],
-  ["Oséias", "Hosea", 14], ["Joel", "Joel", 3], ["Amós", "Amos", 9],
-  ["Obadias", "Obadiah", 1], ["Jonas", "Jonah", 4], ["Miquéias", "Micah", 7],
-  ["Naum", "Nahum", 3], ["Habacuque", "Habakkuk", 3], ["Sofonias", "Zephaniah", 3],
-  ["Ageu", "Haggai", 2], ["Zacarias", "Zechariah", 14], ["Malaquias", "Malachi", 4],
-  ["Mateus", "Matthew", 28], ["Marcos", "Mark", 16], ["Lucas", "Luke", 24],
-  ["João", "John", 21], ["Atos", "Acts", 28], ["Romanos", "Romans", 16],
-  ["1 Coríntios", "1 Corinthians", 16], ["2 Coríntios", "2 Corinthians", 13], ["Gálatas", "Galatians", 6],
-  ["Efésios", "Ephesians", 6], ["Filipenses", "Philippians", 4], ["Colossenses", "Colossians", 4],
-  ["1 Tessalonicenses", "1 Thessalonians", 5], ["2 Tessalonicenses", "2 Thessalonians", 3],
-  ["1 Timóteo", "1 Timothy", 6], ["2 Timóteo", "2 Timothy", 4], ["Tito", "Titus", 3],
-  ["Filemom", "Philemon", 1], ["Hebreus", "Hebrews", 13], ["Tiago", "James", 5],
-  ["1 Pedro", "1 Peter", 5], ["2 Pedro", "2 Peter", 3], ["1 João", "1 John", 5],
-  ["2 João", "2 John", 1], ["3 João", "3 John", 1], ["Judas", "Jude", 1],
-  ["Apocalipse", "Revelation", 22]
-];
-
-// ==================== UTILITÁRIOS ====================
 function toDirectImageUrl(url) {
   if (!url || typeof url !== "string") return "";
   const trimmed = url.trim();
   if (!trimmed.startsWith("http")) return "";
-  // Converte links do Google Drive (/file/d/ID/view ou ?id=ID) para URL direta
   const matchFile = trimmed.match(/drive\.google\.com\/file\/d\/([^/?#]+)/);
-  if (matchFile && matchFile[1]) {
-    return `https://lh3.googleusercontent.com/d/${matchFile[1]}`;
-  }
+  if (matchFile && matchFile[1]) return `https://lh3.googleusercontent.com/d/${matchFile[1]}`;
   const matchOpen = trimmed.match(/drive\.google\.com\/(?:open|uc)\?.*id=([^&]+)/);
-  if (matchOpen && matchOpen[1]) {
-    return `https://lh3.googleusercontent.com/d/${matchOpen[1]}`;
-  }
+  if (matchOpen && matchOpen[1]) return `https://lh3.googleusercontent.com/d/${matchOpen[1]}`;
   return trimmed;
 }
 
@@ -194,6 +169,14 @@ function normalizePayload(raw) {
   };
 }
 
+function normalizeText(str) {
+  return String(str ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
 function escapeHtml(str) {
   return String(str ?? "")
     .replace(/&/g, "&amp;")
@@ -210,7 +193,25 @@ function showToast(msg) {
   window.__toastTimer = setTimeout(() => toast.classList.add("hidden"), 2600);
 }
 
-// ==================== TEMA & LOGO OFICIAL ====================
+function getPrayerUrl() {
+  const cfgUrl = state.db?.config_home?.oracao_url;
+  const locUrl = state.db?.localizacao?.oracao_url;
+  if (cfgUrl && String(cfgUrl).startsWith("http")) return cfgUrl;
+  if (locUrl && String(locUrl).startsWith("http")) return locUrl;
+  return DEFAULT_PRAYER_URL;
+}
+
+function getStudyAudience(item) {
+  const explicit = normalizeText(item.publico || item.faixa || "");
+  if (explicit) {
+    if (/(kid|infantil|pequeno|crianca|criancas)/.test(explicit)) return "Kids";
+    if (/(adulto|geral|jovem)/.test(explicit)) return "Adultos";
+  }
+  const combined = normalizeText(`${item.categoria || ""} ${item.titulo || ""} ${item.id || ""}`);
+  if (/(kid|infantil|pequeno|crianca|criancas)/.test(combined)) return "Kids";
+  return "Adultos";
+}
+
 function initTheme() {
   const saved = localStorage.getItem(THEME_KEY) || "light";
   applyTheme(saved);
@@ -258,11 +259,9 @@ function updateHeaderLogo() {
   }
 }
 
-// ==================== NAVEGAÇÃO ====================
 function switchTab(tabName) {
   document.querySelectorAll(".tab-view").forEach((el) => el.classList.remove("active"));
   document.getElementById(`tab-${tabName}`)?.classList.add("active");
-
   document.querySelectorAll("[data-tab]").forEach((btn) => {
     btn.classList.toggle("active", btn.getAttribute("data-tab") === tabName);
   });
@@ -293,7 +292,6 @@ function openCelebraSubtab(sub) {
   setCelebraSubtab(sub);
 }
 
-// ==================== SINCRONIZAÇÃO COM GOOGLE APPS SCRIPT ====================
 async function syncData(manual = false) {
   const refreshBtn = document.getElementById("refreshBtn");
   const banner = document.getElementById("syncBanner");
@@ -320,9 +318,9 @@ async function syncData(manual = false) {
   }
 }
 
-// ==================== RENDERIZAÇÃO GERAL ====================
 function renderAll() {
   updateHeaderLogo();
+  updatePrayerLinks();
   renderHome();
   renderSabedoria();
   renderGalerias();
@@ -331,13 +329,21 @@ function renderAll() {
   renderLocalizacao();
 }
 
+function updatePrayerLinks() {
+  const url = getPrayerUrl();
+  ["quickPrayerLink", "homePrayerBtn", "btnCelebraPrayer"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.href = url;
+  });
+}
+
 function renderHome() {
   const cfg = state.db.config_home;
   document.getElementById("homeInstitution").textContent = cfg.nome_completo || FALLBACK_DB.config_home.nome_completo;
   document.getElementById("celebraInstitutionalSub").textContent = cfg.nome_completo || FALLBACK_DB.config_home.nome_completo;
   document.getElementById("homeVerseText").textContent = `"${cfg.versiculo_semana_texto || ""}"`;
   document.getElementById("homeVerseRef").textContent = cfg.versiculo_semana_ref || "";
-  document.getElementById("homeHighlightTitle").textContent = cfg.destaque_mes_titulo || "Momento de Sabedoria";
+  document.getElementById("homeHighlightTitle").textContent = cfg.destaque_mes_titulo || "Momentos de Sabedoria";
   document.getElementById("homeHighlightSub").textContent = cfg.destaque_mes_subtitulo || "";
 
   const agendaItems = (state.db.agenda || []).filter(isPublished);
@@ -372,7 +378,15 @@ function shareVerseHome() {
   }
 }
 
-// ==================== MOMENTO DE SABEDORIA ====================
+function selectSabedoriaAudience(audience) {
+  state.sabedoriaAudience = audience;
+  state.sabedoriaCat = "Todos";
+  document.getElementById("audTodos").classList.toggle("active", audience === "Todos");
+  document.getElementById("audAdultos").classList.toggle("active", audience === "Adultos");
+  document.getElementById("audKids").classList.toggle("active", audience === "Kids");
+  renderSabedoria();
+}
+
 function setSabedoriaView(mode) {
   state.sabedoriaView = mode;
   document.getElementById("btnViewCards").classList.toggle("active", mode === "cards");
@@ -381,18 +395,25 @@ function setSabedoriaView(mode) {
 }
 
 function renderSabedoria() {
-  const items = (state.db.sabedoria || []).filter(isPublished);
-  const categories = ["Todos", ...new Set(items.map((i) => i.categoria).filter(Boolean))];
+  const allPublished = (state.db.sabedoria || []).filter(isPublished);
+
+  const audienceItems = allPublished.filter((item) => {
+    if (state.sabedoriaAudience === "Todos") return true;
+    return getStudyAudience(item) === state.sabedoriaAudience;
+  });
+
+  const categories = ["Todos", ...new Set(audienceItems.map((i) => i.categoria).filter(Boolean))];
+  if (!categories.includes(state.sabedoriaCat)) state.sabedoriaCat = "Todos";
 
   const catEl = document.getElementById("sabedoriaCategories");
   catEl.innerHTML = categories.map((cat) => `
     <button class="chip ${state.sabedoriaCat === cat ? "active" : ""}" onclick="selectSabedoriaCat('${escapeHtml(cat)}')">${escapeHtml(cat)}</button>
   `).join("");
 
-  const q = (document.getElementById("sabedoriaSearch")?.value || "").trim().toLowerCase();
-  const filtered = items.filter((item) => {
+  const q = normalizeText(document.getElementById("sabedoriaSearch")?.value || "");
+  const filtered = audienceItems.filter((item) => {
     const matchCat = state.sabedoriaCat === "Todos" || item.categoria === state.sabedoriaCat;
-    const hay = `${item.titulo} ${item.referencia} ${item.mes_ano} ${item.categoria} ${item.texto_resumo}`.toLowerCase();
+    const hay = normalizeText(`${item.titulo} ${item.referencia} ${item.mes_ano} ${item.categoria} ${item.texto_resumo} ${getStudyAudience(item)}`);
     return matchCat && (!q || hay.includes(q));
   });
 
@@ -400,18 +421,22 @@ function renderSabedoria() {
   grid.classList.toggle("list-mode", state.sabedoriaView === "list");
 
   if (!filtered.length) {
-    grid.innerHTML = `<div class="empty-state">Nenhum estudo encontrado para este filtro.</div>`;
+    grid.innerHTML = `<div class="empty-state">Nenhum estudo encontrado para <strong>${escapeHtml(state.sabedoriaAudience)}</strong> neste filtro.</div>`;
     return;
   }
 
   grid.innerHTML = filtered.map((item) => {
     const cover = toDirectImageUrl(item.capa_url);
+    const audience = getStudyAudience(item);
     return `
       <article class="content-card" onclick="openStudyModal('${escapeHtml(item.id)}')">
         ${cover ? `<img class="card-cover" src="${cover}" alt="${escapeHtml(item.titulo)}" loading="lazy" />` : ""}
         <div class="card-body">
           <div class="card-meta-row">
-            <span class="badge-petrol">${escapeHtml(item.categoria || "Estudo")}</span>
+            <div class="badge-group">
+              <span class="badge-petrol">${escapeHtml(item.categoria || "Estudo")}</span>
+              <span class="badge-kids">${escapeHtml(audience)}</span>
+            </div>
             <span class="card-date">${escapeHtml(item.mes_ano || "")}</span>
           </div>
           <h3 class="card-title">${escapeHtml(item.titulo)}</h3>
@@ -433,7 +458,8 @@ function openStudyModal(id) {
   const item = (state.db.sabedoria || []).find((s) => String(s.id) === String(id));
   if (!item) return;
 
-  document.getElementById("studyModalMeta").textContent = [item.mes_ano, item.categoria].filter(Boolean).join(" · ");
+  const audience = getStudyAudience(item);
+  document.getElementById("studyModalMeta").textContent = [audience, item.mes_ano, item.categoria].filter(Boolean).join(" · ");
   document.getElementById("studyModalTitle").textContent = item.titulo || "";
   document.getElementById("studyModalRef").textContent = item.referencia || "";
 
@@ -495,7 +521,6 @@ ${item.texto_resumo || ""}
   }
 }
 
-// ==================== MÍDIA: GALERIAS & VÍDEOS ====================
 function renderGalerias() {
   const items = (state.db.galerias || []).filter(isPublished);
   const categories = ["Todos", ...new Set(items.map((i) => i.categoria).filter(Boolean))];
@@ -633,7 +658,6 @@ function closeVideoModal() {
   closeModal("videoModal");
 }
 
-// ==================== HISTÓRIA & LOCALIZAÇÃO ====================
 function renderHistoria() {
   const items = [...(state.db.historia || [])].sort((a, b) => Number(a.ordem || 0) - Number(b.ordem || 0));
   const container = document.getElementById("historiaTimeline");
@@ -700,17 +724,40 @@ function copyAddress() {
   navigator.clipboard.writeText(full).then(() => showToast("Endereço copiado!"));
 }
 
-// ==================== LEITOR DA BÍBLIA ====================
-function initBible() {
-  const bookSelect = document.getElementById("bibleBook");
-  bookSelect.innerHTML = BIBLE_BOOKS.map((b, idx) => `<option value="${idx}">${b[0]}</option>`).join("");
-  bookSelect.value = String(state.currentBookIdx);
-  populateBibleChapters();
-  loadBibleChapter();
+async function initBible() {
+  const statusEl = document.getElementById("bibleStatusLabel");
+  const versesEl = document.getElementById("bibleVerses");
+  versesEl.innerHTML = `<p class="muted-label">Carregando Bíblia NBV...</p>`;
+
+  try {
+    const res = await fetch("./pt_nbv.json");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!Array.isArray(data) || !data.length) throw new Error("Formato JSON inválido");
+    state.bible = data;
+
+    const provIdx = state.bible.findIndex((b) => normalizeText(b.abbrev) === "pv" || normalizeText(b.name).startsWith("proverbios"));
+    state.currentBookIdx = provIdx >= 0 ? provIdx : 0;
+    state.currentChapter = provIdx >= 0 ? 2 : 1;
+
+    const bookSelect = document.getElementById("bibleBook");
+    bookSelect.innerHTML = state.bible.map((b, idx) => `<option value="${idx}">${escapeHtml(b.name)}</option>`).join("");
+    bookSelect.value = String(state.currentBookIdx);
+
+    statusEl.textContent = `NBV · ${state.bible.length} livros (offline)`;
+    populateBibleChapters();
+    loadBibleChapter();
+  } catch (err) {
+    console.error("Erro ao carregar pt_nbv.json:", err);
+    statusEl.textContent = "Erro ao carregar pt_nbv.json";
+    versesEl.innerHTML = `<div class="empty-state">Não foi possível carregar o arquivo <strong>pt_nbv.json</strong>. Abra o app por um servidor local (Live Server) ou publicado na Vercel.</div>`;
+  }
 }
 
 function populateBibleChapters() {
-  const total = BIBLE_BOOKS[state.currentBookIdx][2];
+  const book = state.bible[state.currentBookIdx];
+  if (!book) return;
+  const total = book.chapters.length;
   const chapSelect = document.getElementById("bibleChapter");
   chapSelect.innerHTML = Array.from({ length: total }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join("");
   if (state.currentChapter > total) state.currentChapter = 1;
@@ -720,22 +767,26 @@ function populateBibleChapters() {
 function onBibleBookChange() {
   state.currentBookIdx = Number(document.getElementById("bibleBook").value);
   state.currentChapter = 1;
+  state.highlightVerse = null;
   populateBibleChapters();
   loadBibleChapter();
 }
 
 function stepBibleChapter(delta) {
-  const total = BIBLE_BOOKS[state.currentBookIdx][2];
+  if (!state.bible.length) return;
+  const total = state.bible[state.currentBookIdx].chapters.length;
   let next = state.currentChapter + delta;
+  state.highlightVerse = null;
+
   if (next < 1) {
     if (state.currentBookIdx > 0) {
       state.currentBookIdx -= 1;
-      state.currentChapter = BIBLE_BOOKS[state.currentBookIdx][2];
+      state.currentChapter = state.bible[state.currentBookIdx].chapters.length;
       document.getElementById("bibleBook").value = String(state.currentBookIdx);
       populateBibleChapters();
     }
   } else if (next > total) {
-    if (state.currentBookIdx < BIBLE_BOOKS.length - 1) {
+    if (state.currentBookIdx < state.bible.length - 1) {
       state.currentBookIdx += 1;
       state.currentChapter = 1;
       document.getElementById("bibleBook").value = String(state.currentBookIdx);
@@ -748,54 +799,128 @@ function stepBibleChapter(delta) {
   loadBibleChapter();
 }
 
-async function loadBibleChapter(customQuery = null) {
-  const bookPt = BIBLE_BOOKS[state.currentBookIdx][0];
-  const bookEn = BIBLE_BOOKS[state.currentBookIdx][1];
+function loadBibleChapter() {
+  const book = state.bible[state.currentBookIdx];
+  if (!book) return;
+
   const chap = Number(document.getElementById("bibleChapter").value || state.currentChapter);
   state.currentChapter = chap;
+  const verses = book.chapters[chap - 1] || [];
 
-  const titleEl = document.getElementById("biblePassageTitle");
+  const title = `${book.name} ${chap}`;
+  document.getElementById("biblePassageTitle").textContent = title;
+
   const versesEl = document.getElementById("bibleVerses");
-  titleEl.textContent = customQuery || `${bookPt} ${chap}`;
-  versesEl.innerHTML = `<p class="muted-label">Carregando texto bíblico...</p>`;
-
-  const query = customQuery || `${bookEn} ${chap}`;
-  try {
-    const res = await fetch(`https://bible-api.com/${encodeURIComponent(query)}?translation=almeida`);
-    if (!res.ok) throw new Error("Passage not found");
-    const data = await res.json();
-    const verses = data.verses || [];
-    if (!verses.length) throw new Error("Empty");
-
-    versesEl.innerHTML = verses.map((v) => `
-      <p class="verse-line" onclick="copyBibleVerse('${escapeHtml(titleEl.textContent)}:${v.verse}', this)">
-        <span class="verse-num">${v.verse}</span>${escapeHtml(v.text.trim())}
+  versesEl.innerHTML = verses.map((text, idx) => {
+    const vNum = idx + 1;
+    const isHL = state.highlightVerse === vNum;
+    return `
+      <p class="verse-line ${isHL ? "verse-highlight" : ""}" id="bible-v-${vNum}" onclick="copyBibleVerse('${escapeHtml(title)}:${vNum}', this)">
+        <span class="verse-num">${vNum}</span>${escapeHtml(text)}
       </p>
-    `).join("");
-    versesEl.style.fontSize = `${state.bibleFontSize}rem`;
-  } catch (err) {
-    versesEl.innerHTML = `<div class="empty-state">Não foi possível carregar esta passagem agora. Verifique sua conexão ou tente outra referência (ex: <strong>Salmos 23</strong> ou <strong>João 3:16</strong>).</div>`;
+    `;
+  }).join("");
+  versesEl.style.fontSize = `${state.bibleFontSize}rem`;
+
+  if (state.highlightVerse) {
+    const target = document.getElementById(`bible-v-${state.highlightVerse}`);
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 }
 
-function searchBibleRef() {
-  const input = document.getElementById("bibleQuickRef").value.trim();
-  if (!input) return;
-  // Tenta mapear nome em português para inglês para maior precisão na API
-  const normalized = input.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  let mapped = input;
-  for (let i = 0; i < BIBLE_BOOKS.length; i++) {
-    const ptNorm = BIBLE_BOOKS[i][0].normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-    if (normalized.startsWith(ptNorm)) {
-      mapped = BIBLE_BOOKS[i][1] + input.slice(BIBLE_BOOKS[i][0].length);
-      state.currentBookIdx = i;
-      document.getElementById("bibleBook").value = String(i);
-      populateBibleChapters();
-      break;
+function jumpToBibleVerse(bookIdx, chapNum, verseNum = null) {
+  state.currentBookIdx = bookIdx;
+  state.currentChapter = chapNum;
+  state.highlightVerse = verseNum;
+  document.getElementById("bibleBook").value = String(bookIdx);
+  populateBibleChapters();
+  document.getElementById("bibleChapter").value = String(chapNum);
+  document.getElementById("bibleSearchResults").classList.add("hidden");
+  loadBibleChapter();
+}
+
+function searchBible() {
+  if (!state.bible.length) return;
+  const rawInput = document.getElementById("bibleQuickRef").value.trim();
+  const resultsBox = document.getElementById("bibleSearchResults");
+
+  if (!rawInput) {
+    resultsBox.classList.add("hidden");
+    return;
+  }
+
+  const refMatch = rawInput.match(/^([1-3]?\s*[a-zA-ZÀ-ÿ]+)\s+(\d+)(?:\s*[:.,]\s*(\d+))?$/);
+  if (refMatch) {
+    const bookQuery = normalizeText(refMatch[1]).replace(/\s+/g, " ");
+    const chapNum = parseInt(refMatch[2], 10);
+    const verseNum = refMatch[3] ? parseInt(refMatch[3], 10) : null;
+
+    const bookIdx = state.bible.findIndex((b) => {
+      const nName = normalizeText(b.name);
+      const nAbbrev = normalizeText(b.abbrev);
+      return nAbbrev === bookQuery || nName === bookQuery || nName.startsWith(bookQuery);
+    });
+
+    if (bookIdx >= 0) {
+      const maxChap = state.bible[bookIdx].chapters.length;
+      const safeChap = Math.min(Math.max(1, chapNum), maxChap);
+      jumpToBibleVerse(bookIdx, safeChap, verseNum);
+      showToast(`Abrindo ${state.bible[bookIdx].name} ${safeChap}${verseNum ? ":" + verseNum : ""}`);
+      return;
     }
   }
-  loadBibleChapter(mapped);
-  document.getElementById("biblePassageTitle").textContent = input;
+
+  const qNorm = normalizeText(rawInput);
+  if (qNorm.length < 3) {
+    showToast("Digite uma referência (ex: João 3:16) ou ao menos 3 letras.");
+    return;
+  }
+
+  const matches = [];
+  for (let b = 0; b < state.bible.length && matches.length < 40; b++) {
+    const book = state.bible[b];
+    for (let c = 0; c < book.chapters.length && matches.length < 40; c++) {
+      const verses = book.chapters[c];
+      for (let v = 0; v < verses.length && matches.length < 40; v++) {
+        if (normalizeText(verses[v]).includes(qNorm)) {
+          matches.push({
+            bookIdx: b,
+            bookName: book.name,
+            chap: c + 1,
+            verse: v + 1,
+            text: verses[v]
+          });
+        }
+      }
+    }
+  }
+
+  if (!matches.length) {
+    resultsBox.innerHTML = `
+      <div class="bible-search-head">
+        <h3>Nenhum versículo encontrado para "${escapeHtml(rawInput)}"</h3>
+        <button class="btn-outline-xs" onclick="document.getElementById('bibleSearchResults').classList.add('hidden')">Fechar</button>
+      </div>
+    `;
+    resultsBox.classList.remove("hidden");
+    return;
+  }
+
+  resultsBox.innerHTML = `
+    <div class="bible-search-head">
+      <h3>${matches.length}${matches.length === 40 ? "+" : ""} resultados para "${escapeHtml(rawInput)}"</h3>
+      <button class="btn-outline-xs" onclick="document.getElementById('bibleSearchResults').classList.add('hidden')">Fechar</button>
+    </div>
+    <div class="bible-result-list">
+      ${matches.map((m) => `
+        <button class="bible-result-item" onclick="jumpToBibleVerse(${m.bookIdx}, ${m.chap}, ${m.verse})">
+          <strong>${escapeHtml(m.bookName)} ${m.chap}:${m.verse}</strong>
+          <span>${escapeHtml(m.text)}</span>
+        </button>
+      `).join("")}
+    </div>
+  `;
+  resultsBox.classList.remove("hidden");
 }
 
 function adjustBibleFont(delta) {
@@ -804,11 +929,10 @@ function adjustBibleFont(delta) {
 }
 
 function copyBibleVerse(ref, el) {
-  const text = `"${el.textContent.replace(/^\d+\s*/, "").trim()}" (${ref})`;
+  const text = `"${el.textContent.replace(/^\d+\s*/, "").trim()}" (${ref} — NBV)`;
   navigator.clipboard.writeText(text).then(() => showToast(`Copiado: ${ref}`));
 }
 
-// ==================== MODAIS & LIGHTBOX ====================
 function closeModal(id) {
   document.getElementById(id).classList.add("hidden");
   document.body.style.overflow = "";
@@ -831,18 +955,14 @@ function closeLightbox() {
   document.getElementById("lightboxImg").src = "";
 }
 
-// ==================== INICIALIZAÇÃO ====================
 document.addEventListener("DOMContentLoaded", () => {
   initTheme();
-
-  // Carrega cache local imediatamente para abertura instantânea
   try {
     const cached = localStorage.getItem(CACHE_KEY);
     state.db = cached ? normalizePayload(JSON.parse(cached)) : FALLBACK_DB;
   } catch {
     state.db = FALLBACK_DB;
   }
-
   renderAll();
   initBible();
   syncData(false);

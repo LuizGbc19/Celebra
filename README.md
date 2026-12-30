@@ -1,18 +1,14 @@
-# APP celebra (PWA 2027)
+# APP celebra (PWA 2027 — v2)
 
 Aplicativo oficial da **Comunidade Evangélica Luz e Esperança para o Brasil (celebra)**, integrado ao Google Sheets (`CELEBRA_DB - App 2027`) e Google Drive via Google Apps Script.
 
-## O que está incluído
-- **Identidade Visual 2027:** Paleta oficial (`#F3F1E6`, `#122645`, `#3D6E8E`), modo claro e escuro com alternância automática do logo oficial (`logo_claro_url` e `logo_escuro_url`) e tipografia (`New Spirit` / `Fraunces`, `Montserrat` e `Lora`).
-- **5 Abas Principais:**
-  1. **Início:** Versículo da Semana, Destaque do Mês, Atalhos Rápidos e Agenda.
-  2. **Sabedoria:** Cards de *Momento de Sabedoria* com busca, filtro por categoria, alternância Card/Lista e **modal de leitura** com ajuste de fonte (`A-`/`A+`), link de PDF, vídeo e compartilhamento.
-  3. **Mídia:** Galerias de **Fotos** (lidas do Google Drive via `drive_folder_id`, com lightbox) e **Vídeos** (player do YouTube integrado).
-  4. **Bíblia:** Leitor completo (66 livros, tradução Almeida), busca por referência, ajuste de fonte e cópia rápida ao tocar no versículo.
-  5. **Celebra:** Sub-abas **Nossa História** (linha do tempo) e **Localização** (mapa incorporado, Google Maps, Waze, Instagram, WhatsApp e cópia de endereço).
-- **Endpoint Integrado:** `https://script.google.com/macros/s/AKfycbw8XKSdpnB1noLf5w1GSr14NzSoMdM1WagP8S6Xy1x0HD1ja-QE_Kd8kk6o_jjem3Sl/exec`
+## Novidades desta versão (v2)
+- **Ícone Oficial (`CelebraCruz`):** Ícones PWA gerados diretamente da arte oficial (`icon-192.png`, `icon-512.png`, `apple-touch-icon.png` e `favicon.png`).
+- **Bíblia Offline em JSON (`pt_nbv.json`):** Leitor completo da **Nova Bíblia Viva (NBV)** com os 66 livros funcionando 100% offline, busca por referência (ex.: `João 3:16`, `pv 2:6`) e busca por palavra-chave em todos os versículos. Para trocar ou atualizar a tradução no futuro, basta substituir o arquivo `pt_nbv.json` mantendo a mesma estrutura JSON.
+- **Pedidos de Oração:** Integrado ao formulário `https://forms.gle/N2mFzpa1ERgid4UaA` no atalho rápido da Home, no card dedicado de Intercessão e na aba Celebra > Localização (também aceita a chave opcional `oracao_url` em `config_home` caso deseje mudar o link pela planilha).
+- **Filtro Adultos e Kids em Momentos de Sabedoria:** Seletor **Todos | Adultos | Kids** combinado com busca e categorias.
+  - **Na planilha `sabedoria`:** você pode adicionar uma coluna opcional chamada `publico` com os valores `Adultos` ou `Kids`. Mesmo sem essa coluna, o app classifica automaticamente como **Kids** qualquer item cuja `categoria`, `titulo` ou `id` contenha *Kids*, *Infantil*, *Pequenos* ou *Crianças*.
 
 ## Como publicar (GitHub + Vercel)
-1. Extraia o ZIP e envie os arquivos da raiz (`index.html`, `styles.css`, `app.js`, `manifest.json`, `sw.js`, `icon.svg`) para um repositório no GitHub.
-2. Importe o repositório na **Vercel** (Framework Preset: *Other* / Static) e clique em **Deploy**.
-3. No Google Apps Script da planilha `CELEBRA_DB - App 2027`, confirme se o código em `apps-script/Code.gs` está atualizado (especialmente se quiser usar o carregamento automático de fotos por pasta do Drive).
+1. Extraia o ZIP e envie os arquivos da raiz (`index.html`, `styles.css`, `app.js`, `manifest.json`, `sw.js`, `pt_nbv.json`, `icon-192.png`, `icon-512.png`, `apple-touch-icon.png`, `favicon.png`) para o repositório no GitHub.
+2. Na **Vercel**, o deploy será atualizado automaticamente (ou importe o repositório como projeto estático).

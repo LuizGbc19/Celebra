@@ -1,11 +1,15 @@
-const CACHE_NAME = 'celebra-pwa-v2027.1';
+const CACHE_NAME = 'celebra-pwa-v2027.2';
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
   './manifest.json',
-  './icon.svg'
+  './pt_nbv.json',
+  './icon-192.png',
+  './icon-512.png',
+  './apple-touch-icon.png',
+  './favicon.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -26,14 +30,12 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
-  // Network-first for API calls (Apps Script & Bible API)
-  if (url.hostname.includes('script.google.com') || url.hostname.includes('bible-api.com')) {
+  if (url.hostname.includes('script.google.com')) {
     event.respondWith(
       fetch(event.request).catch(() => caches.match(event.request))
     );
     return;
   }
-  // Cache-first for static app shell
   event.respondWith(
     caches.match(event.request).then((cached) => cached || fetch(event.request))
   );

@@ -1225,3 +1225,137 @@ select:focus {
   .modal-backdrop { align-items: center; }
   .toast { bottom: 26px; }
 }
+
+
+/* ==================== V2: LOGO OFICIAL, ORAÇÃO, SABEDORIA KIDS E BÍBLIA JSON ==================== */
+.brand-icon-img {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.quick-tile {
+  text-decoration: none;
+}
+
+.prayer-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@media (min-width: 640px) {
+  .prayer-card {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.prayer-title {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  margin: 8px 0 4px;
+}
+
+.prayer-desc {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.prayer-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.segmented-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.badge-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.badge-kids {
+  display: inline-block;
+  background: rgba(18, 38, 69, 0.1);
+  color: var(--navy);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 4px 9px;
+  border-radius: 999px;
+}
+
+[data-theme="dark"] .badge-kids {
+  background: rgba(243, 241, 230, 0.18);
+  color: #F3F1E6;
+}
+
+.verse-line.verse-highlight {
+  background: rgba(61, 110, 142, 0.18);
+  border-left: 3px solid var(--petrol);
+  padding-left: 10px;
+}
+
+.bible-search-results {
+  margin-bottom: 16px;
+}
+
+.bible-search-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  gap: 8px;
+}
+
+.bible-search-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+}
+
+.bible-result-list {
+  display: grid;
+  gap: 8px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.bible-result-item {
+  text-align: left;
+  width: 100%;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  cursor: pointer;
+  color: var(--text);
+  font-family: var(--font-reading);
+}
+
+.bible-result-item strong {
+  display: block;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  color: var(--accent);
+  margin-bottom: 3px;
+}
+
+.bible-result-item span {
+  font-size: 0.88rem;
+  line-height: 1.45;
+  display: block;
+}
