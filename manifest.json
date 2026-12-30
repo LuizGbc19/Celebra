@@ -1,0 +1,19 @@
+{
+  "name": "celebra — Comunidade Evangélica Luz e Esperança para o Brasil",
+  "short_name": "celebra",
+  "description": "Aplicativo oficial da celebra: Momento de Sabedoria, Fotos, Vídeos, Bíblia, História e Localização.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F3F1E6",
+  "theme_color": "#122645",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

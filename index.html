@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#122645" />
+  <meta name="description" content="celebra — Comunidade Evangélica Luz e Esperança para o Brasil. Momento de Sabedoria, Mídia, Bíblia, História e Localização." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="celebra" />
+  <title>celebra</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+
+  <!-- Tipografia Oficial 2027: Fraunces (fallback web para New Spirit), Montserrat e Lora -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Header Superior -->
+  <header class="app-header">
+    <div class="header-inner">
+      <button class="brand-trigger" onclick="switchTab('home')" aria-label="Ir para Início">
+        <div class="brand-logo-wrap" id="brandLogoWrap">
+          <!-- Logo oficial carregado dinamicamente da planilha (claro/escuro) com fallback SVG -->
+          <img id="brandLogoImg" class="brand-logo-img hidden" alt="celebra" />
+          <div id="brandLogoFallback" class="brand-logo-fallback">
+            <span class="brand-cross" aria-hidden="true">✝</span>
+            <span class="brand-wordmark">celebra</span>
+          </div>
+        </div>
+      </button>
+
+      <!-- Navegação Desktop -->
+      <nav class="desktop-nav" aria-label="Navegação principal">
+        <button class="nav-pill active" data-tab="home" onclick="switchTab('home')">Início</button>
+        <button class="nav-pill" data-tab="sabedoria" onclick="switchTab('sabedoria')">Sabedoria</button>
+        <button class="nav-pill" data-tab="midia" onclick="switchTab('midia')">Mídia</button>
+        <button class="nav-pill" data-tab="biblia" onclick="switchTab('biblia')">Bíblia</button>
+        <button class="nav-pill" data-tab="celebra" onclick="switchTab('celebra')">Celebra</button>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-btn" id="refreshBtn" onclick="syncData(true)" title="Atualizar conteúdo" aria-label="Atualizar conteúdo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+        </button>
+        <button class="icon-btn" id="themeToggle" onclick="toggleTheme()" title="Alternar tema claro/escuro" aria-label="Alternar tema">
+          <svg id="iconSun" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="syncBanner" class="sync-banner hidden">Sincronizando dados...</div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="app-main">
+    <!-- ==================== ABA 1: INÍCIO ==================== -->
+    <section id="tab-home" class="tab-view active">
+      <div class="hero-card">
+        <span class="eyebrow" id="homeInstitution">Comunidade Evangélica Luz e Esperança para o Brasil</span>
+        <blockquote class="verse-text" id="homeVerseText">
+          "Eu sou o Alfa e o Ômega, o Princípio e o Fim. A quem quer que tiver sede, de graça lhe darei da fonte da água da vida."
+        </blockquote>
+        <div class="verse-footer">
+          <span class="verse-ref" id="homeVerseRef">Apocalipse 21:6</span>
+          <button class="btn-ghost-sm" onclick="shareVerseHome()">Compartilhar</button>
+        </div>
+      </div>
+
+      <!-- Destaque do Mês -->
+      <div class="highlight-card" onclick="switchTab('sabedoria')">
+        <div class="highlight-meta">
+          <span class="badge-petrol" id="homeHighlightSub">Janeiro de 2027</span>
+          <span class="highlight-arrow">Ler estudos →</span>
+        </div>
+        <h2 class="highlight-title" id="homeHighlightTitle">Momento de Sabedoria — Doutrinas</h2>
+        <p class="highlight-desc">Acesse os estudos bíblicos, materiais de apoio e leituras da nossa série atual.</p>
+      </div>
+
+      <!-- Atalhos Rápidos -->
+      <div class="quick-grid">
+        <button class="quick-tile" onclick="switchTab('sabedoria')">
+          <span class="quick-icon">📖</span>
+          <span class="quick-label">Sabedoria</span>
+        </button>
+        <button class="quick-tile" onclick="openMediaSubtab('fotos')">
+          <span class="quick-icon">📷</span>
+          <span class="quick-label">Fotos</span>
+        </button>
+        <button class="quick-tile" onclick="openMediaSubtab('videos')">
+          <span class="quick-icon">🎬</span>
+          <span class="quick-label">Vídeos</span>
+        </button>
+        <button class="quick-tile" onclick="openCelebraSubtab('localizacao')">
+          <span class="quick-icon">📍</span>
+          <span class="quick-label">Como Chegar</span>
+        </button>
+      </div>
+
+      <!-- Agenda / Próximos Cultos -->
+      <div class="section-header">
+        <h3 class="section-title">Agenda</h3>
+      </div>
+      <div id="homeAgendaList" class="agenda-list"></div>
+    </section>
+
+    <!-- ==================== ABA 2: MOMENTO DE SABEDORIA ==================== -->
+    <section id="tab-sabedoria" class="tab-view">
+      <div class="view-intro">
+        <h1 class="view-title">Momento de Sabedoria</h1>
+        <p class="view-subtitle">Estudos bíblicos, doutrinas e materiais de edificação.</p>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-box">
+          <input type="search" id="sabedoriaSearch" placeholder="Buscar por título, tema ou referência..." oninput="renderSabedoria()" />
+        </div>
+        <div class="view-toggle" role="group" aria-label="Modo de visualização">
+          <button id="btnViewCards" class="toggle-btn active" onclick="setSabedoriaView('cards')" title="Cards">▦</button>
+          <button id="btnViewList" class="toggle-btn" onclick="setSabedoriaView('list')" title="Lista">☰</button>
+        </div>
+      </div>
+
+      <div id="sabedoriaCategories" class="chip-row"></div>
+      <div id="sabedoriaGrid" class="cards-grid"></div>
+    </section>
+
+    <!-- ==================== ABA 3: MÍDIA (FOTOS & VÍDEOS) ==================== -->
+    <section id="tab-midia" class="tab-view">
+      <div class="view-intro">
+        <h1 class="view-title">Mídia</h1>
+        <p class="view-subtitle">Registros fotográficos e vídeos especiais da nossa comunidade.</p>
+      </div>
+
+      <div class="segmented-control">
+        <button class="seg-btn active" id="segFotos" onclick="setMidiaSubtab('fotos')">Fotos</button>
+        <button class="seg-btn" id="segVideos" onclick="setMidiaSubtab('videos')">Vídeos</button>
+      </div>
+
+      <div id="midiaFotosView">
+        <div id="galeriasCategories" class="chip-row"></div>
+        <div id="galeriasGrid" class="cards-grid"></div>
+      </div>
+
+      <div id="midiaVideosView" class="hidden">
+        <div id="videosCategories" class="chip-row"></div>
+        <div id="videosGrid" class="cards-grid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 4: BÍBLIA ==================== -->
+    <section id="tab-biblia" class="tab-view">
+      <div class="view-intro">
+        <h1 class="view-title">Bíblia Sagrada</h1>
+        <p class="view-subtitle">Leitura diária e consulta rápida (Almeida).</p>
+      </div>
+
+      <div class="bible-controls card-surface">
+        <div class="bible-selects">
+          <div class="field-group">
+            <label for="bibleBook">Livro</label>
+            <select id="bibleBook" onchange="onBibleBookChange()"></select>
+          </div>
+          <div class="field-group field-sm">
+            <label for="bibleChapter">Cap.</label>
+            <select id="bibleChapter" onchange="loadBibleChapter()"></select>
+          </div>
+        </div>
+
+        <div class="bible-search-row">
+          <input type="text" id="bibleQuickRef" placeholder="Ir para referência (ex: João 3, Salmos 23, Apocalipse 21:6)" onkeydown="if(event.key==='Enter') searchBibleRef()" />
+          <button class="btn-primary-sm" onclick="searchBibleRef()">Abrir</button>
+        </div>
+
+        <div class="bible-font-bar">
+          <span class="muted-label">Tamanho do texto</span>
+          <div class="font-btns">
+            <button class="btn-outline-xs" onclick="adjustBibleFont(-1)">A-</button>
+            <button class="btn-outline-xs" onclick="adjustBibleFont(1)">A+</button>
+          </div>
+        </div>
+      </div>
+
+      <article id="bibleReader" class="bible-reader card-surface">
+        <div class="bible-reader-header">
+          <h2 id="biblePassageTitle" class="bible-passage-title">Provérbios 2</h2>
+          <div class="bible-nav-arrows">
+            <button class="btn-outline-xs" onclick="stepBibleChapter(-1)" title="Capítulo anterior">←</button>
+            <button class="btn-outline-xs" onclick="stepBibleChapter(1)" title="Próximo capítulo">→</button>
+          </div>
+        </div>
+        <div id="bibleVerses" class="bible-verses"></div>
+        <p class="bible-tip">Toque em qualquer versículo para copiar.</p>
+      </article>
+    </section>
+
+    <!-- ==================== ABA 5: CELEBRA (HISTÓRIA & LOCALIZAÇÃO) ==================== -->
+    <section id="tab-celebra" class="tab-view">
+      <div class="view-intro">
+        <h1 class="view-title">celebra</h1>
+        <p class="view-subtitle" id="celebraInstitutionalSub">Comunidade Evangélica Luz e Esperança para o Brasil</p>
+      </div>
+
+      <div class="segmented-control">
+        <button class="seg-btn active" id="segHistoria" onclick="setCelebraSubtab('historia')">Nossa História</button>
+        <button class="seg-btn" id="segLocalizacao" onclick="setCelebraSubtab('localizacao')">Localização</button>
+      </div>
+
+      <!-- Sub-aba História -->
+      <div id="celebraHistoriaView">
+        <div id="historiaTimeline" class="timeline"></div>
+      </div>
+
+      <!-- Sub-aba Localização -->
+      <div id="celebraLocalizacaoView" class="hidden">
+        <div class="card-surface location-card">
+          <div class="location-map-wrap" id="locationMapWrap">
+            <!-- Iframe do Google Maps injetado dinamicamente -->
+          </div>
+          <div class="location-body">
+            <span class="badge-petrol" id="locHorarios">Domingos às 10:00</span>
+            <h2 class="location-address" id="locEndereco">Rua Castelo de Leça, 499 - Jardim Soares, São Paulo - SP</h2>
+            <p class="location-cep" id="locCep">CEP: 08460-161</p>
+
+            <div class="action-grid">
+              <a id="btnGoogleMaps" class="btn-primary" href="#" target="_blank" rel="noopener">Abrir no Google Maps</a>
+              <a id="btnWaze" class="btn-secondary" href="#" target="_blank" rel="noopener">Abrir no Waze</a>
+              <button class="btn-outline" onclick="copyAddress()">Copiar endereço</button>
+            </div>
+
+            <div class="social-row" id="socialRow">
+              <a id="btnInstagram" class="social-pill hidden" href="#" target="_blank" rel="noopener">Instagram</a>
+              <a id="btnWhatsapp" class="social-pill hidden" href="#" target="_blank" rel="noopener">WhatsApp</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Navegação Inferior Mobile (5 Abas) -->
+  <nav class="bottom-nav" aria-label="Navegação inferior">
+    <button class="bottom-item active" data-tab="home" onclick="switchTab('home')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Início</span>
+    </button>
+    <button class="bottom-item" data-tab="sabedoria" onclick="switchTab('sabedoria')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+      <span>Sabedoria</span>
+    </button>
+    <button class="bottom-item" data-tab="midia" onclick="switchTab('midia')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+      <span>Mídia</span>
+    </button>
+    <button class="bottom-item" data-tab="biblia" onclick="switchTab('biblia')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M12 6v7"/><path d="M9.5 9h5"/></svg>
+      <span>Bíblia</span>
+    </button>
+    <button class="bottom-item" data-tab="celebra" onclick="switchTab('celebra')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+      <span>Celebra</span>
+    </button>
+  </nav>
+
+  <!-- ==================== MODAL: LEITURA MOMENTO DE SABEDORIA ==================== -->
+  <div id="studyModal" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event, 'studyModal')">
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="studyModalTitle">
+      <div class="modal-topbar">
+        <span id="studyModalMeta" class="badge-petrol">Janeiro de 2027 · Doutrinas</span>
+        <div class="modal-tools">
+          <button class="btn-outline-xs" onclick="adjustModalFont(-1)" title="Diminuir fonte">A-</button>
+          <button class="btn-outline-xs" onclick="adjustModalFont(1)" title="Aumentar fonte">A+</button>
+          <button class="icon-btn-sm" onclick="closeModal('studyModal')" aria-label="Fechar">✕</button>
+        </div>
+      </div>
+      <div class="modal-scroll">
+        <img id="studyModalCover" class="modal-cover hidden" alt="" />
+        <h2 id="studyModalTitle" class="modal-title"></h2>
+        <p id="studyModalRef" class="modal-ref"></p>
+        <blockquote id="studyModalSummary" class="modal-quote"></blockquote>
+        <div id="studyModalBody" class="modal-body"></div>
+        <div id="studyModalLinks" class="modal-actions"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: GALERIA DE FOTOS ==================== -->
+  <div id="albumModal" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event, 'albumModal')">
+    <div class="modal-sheet modal-wide" role="dialog" aria-modal="true">
+      <div class="modal-topbar">
+        <div>
+          <h3 id="albumModalTitle" class="modal-topbar-title">Álbum</h3>
+          <span id="albumModalSub" class="muted-label"></span>
+        </div>
+        <button class="icon-btn-sm" onclick="closeModal('albumModal')" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-scroll">
+        <div id="albumPhotosGrid" class="photos-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: PLAYER DE VÍDEO ==================== -->
+  <div id="videoModal" class="modal-backdrop hidden" onclick="closeModalOnBackdrop(event, 'videoModal')">
+    <div class="modal-sheet modal-wide" role="dialog" aria-modal="true">
+      <div class="modal-topbar">
+        <h3 id="videoModalTitle" class="modal-topbar-title">Vídeo</h3>
+        <button class="icon-btn-sm" onclick="closeVideoModal()" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-scroll">
+        <div class="video-frame-wrap" id="videoFrameWrap"></div>
+        <p id="videoModalDesc" class="modal-desc"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LIGHTBOX DE IMAGEM ==================== -->
+  <div id="lightbox" class="lightbox hidden" onclick="closeLightbox()">
+    <button class="lightbox-close" onclick="closeLightbox()" aria-label="Fechar imagem">✕</button>
+    <img id="lightboxImg" src="" alt="Foto ampliada" onclick="event.stopPropagation()" />
+  </div>
+
+  <!-- Toast de Feedback -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
